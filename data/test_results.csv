@@ -1,0 +1,19 @@
+id,name,category,input,expected,actual,status
+1,"Empty graph input","Boundary","V=0, E=0, query(0->1)","Both algorithms fail gracefully with error","Dijkstra err='Graph is empty (0 intersections).', BF err='Graph is empty (0 intersections).'",PASS
+2,"Single vertex graph","Boundary","V=1 (id=0), E=0, query(0->0)","Reachable cost=0.0, path=[0]","Dijkstra cost=0.000000 path=[0]",PASS
+3,"Source equals destination","Identity","Kharghar query(6->6)","Cost=0.0 min, path=[6]","Cost=0.000000 min, path=[6]",PASS
+4,"Disconnected components","Connectivity","Edges (0-1), (2-3), query(0->3)","Unreachable in both Dijkstra & Bellman-Ford","Dijkstra reachable=false, BF reachable=false",PASS
+5,"Unreachable destination (one-way)","Directed","0->1, 2->1, query(0->2)","Unreachable because 2->1 cannot be traversed in reverse","Dijkstra=Unreachable, BF=Unreachable",PASS
+6,"Equal-cost alternative paths","Correctness","0->1->3 (10m) vs 0->2->3 (10m)","All algorithms return minimum cost 10.0 min","List=10.000000, Matrix=10.000000, BF=10.000000 path=[0->2->3]",PASS
+7,"Duplicate/parallel edges","Edge Cases","Two edges 0->1: 12.0m and 4.5m","Selects faster parallel edge (id=2, 4.5 min)","Selected roadId=2, cost=4.500000",PASS
+8,"Zero-weight edges","Boundary","0->1 (0m), 1->2 (0m), query(0->2)","Reachable with 0.0 min cost","Dijkstra=0.000000, BF=0.000000",PASS
+9,"One-way road enforcement","Directed","One-way X->Y (3.5m): test 0->1 and 1->0","0->1 reachable (3.5m); 1->0 unreachable","0->1 cost=3.500000, 1->0 reachable=false",PASS
+10,"Road closure rerouting & identity preservation","Traffic Control","Close road 1 (0-2, 2m); detour 0-1-2 costs 8m","Reroutes to [0->1->2] (8.0m) while preserving road record","Path=[0->1->2] cost=8.000000 preserved=yes",PASS
+11,"Road reopening restores optimal route","Traffic Control","Reopen road 1 (0-2, 2m) and recalculate 0->2","Restores direct route [0->2] (2.0m)","Path=[0->2] cost=2.000000",PASS
+12,"Invalid vertex IDs","Validation","Query (-5->6) and (0->999) on V=19 graph","Cleanly rejected with validation error","Err='Invalid source or destination intersection ID.'",PASS
+13,"Negative edge weight handling","Algorithm Rules","0->1(5), 0->2(6), 2->1(-3), 1->3(2); query(0->3)","Dijkstra rejects negative weight; BF returns [0->2->1->3] cost=5.0","Dijkstra rejected=true, BF path=[0->2->1->3] cost=5.000000",PASS
+14,"Reachable negative cycle detection","Algorithm Rules","0->1(4), cycle 1->2(-3)->1(-2), 2->3(3); query(0->3)","Bellman-Ford detects negative cycle and refuses finite path","negCycle=true, reachable=false, status='Undefined (Negative Cycle)'",PASS
+15,"Boundary large chain (V=1000, E=999)","Scalability","Directed chain 0->1->...->999 (1.5m/edge)","Both return cost=1498.5 min (999 hops)","Dijkstra=1498.500000m (25.542000us), BF=1498.500000m (6.791000us)",PASS
+16,"Traffic weight update rerouting","Dynamic Traffic","Kharghar Stn(6)->Utsav Chowk(10): spike road 15 from 4.5m to 25m","Reroutes around road 15 (<25m) then restores to 4.5m","Initial=4.500000m, Congested=12.000000m via [6->8->9->10], Restored=4.500000m",PASS
+17,"Vertex & Edge insertion/deletion sync","Graph Mutation","Insert vertex & road -> route -> delete road & vertex","New vertex reachable, then graph restored to V=19, E=38","Reachable=true, Final V=19, E=38",PASS
+18,"Kharghar network cross-algorithm parity","End-to-End Parity","Ghansoli (0) -> Panvel (18) across all 3 implementations","Exact cost parity across Dijkstra List, Matrix, and Bellman-Ford","List=0 hr 37 min, Matrix=0 hr 37 min, BF=0 hr 37 min",PASS

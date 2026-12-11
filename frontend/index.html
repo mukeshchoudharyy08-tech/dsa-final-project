@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Traffic Congestion Analyzer — Navi Mumbai / Kharghar</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">CS-51</div>
+        <div>
+          <div class="brand-title">Traffic Analyzer</div>
+          <div class="brand-sub">Navi Mumbai • Kharghar</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary Navigation">
+        <button class="nav-item active" data-page="dashboard">
+          <span class="nav-num">1</span>
+          <span>Overview Dashboard</span>
+        </button>
+        <button class="nav-item" data-page="map">
+          <span class="nav-num">2</span>
+          <span>Road Map &amp; Route Finder</span>
+        </button>
+        <button class="nav-item" data-page="traffic">
+          <span class="nav-num">3</span>
+          <span>Traffic &amp; Road Management</span>
+        </button>
+        <button class="nav-item" data-page="algorithms">
+          <span class="nav-num">4</span>
+          <span>Algorithms &amp; Graph Structures</span>
+        </button>
+        <button class="nav-item" data-page="benchmarks">
+          <span class="nav-num">5</span>
+          <span>Benchmarks &amp; Tests</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="sidebar-chip">C++17 Core + SQLite</span>
+        <div>Simulated Weighted Graph Model</div>
+        <div>Left-Hand Traffic • Minutes</div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title" id="pageTitle">Overview Dashboard</h1>
+          <p class="topbar-sub" id="pageSubtitle">
+            Navi Mumbai / Kharghar simulated road-network status and recent routing updates.
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline btn-sm" id="btnRefreshAll">Refresh Network</button>
+          <button class="btn btn-primary btn-sm" id="btnQuickMap">Open Kharghar Map</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="notice-banner">
+          <div>
+            <strong>Simulated Schematic Model (Case Study No. 51):</strong>
+            Intersections are graph vertices and roads are weighted edges (internal weights in minutes, displayed in <span class="mono">hr / min / sec</span>). Travel times and traffic signals are simulated model values, not live GPS feeds.
+          </div>
+          <span class="badge badge-cyan" id="syncBadge">SQLite &harr; C++ Synchronized</span>
+        </div>
+
+        <!-- PAGE 1: OVERVIEW DASHBOARD -->
+        <section id="page-dashboard" class="page active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Intersections</div>
+              <div class="kpi-value" id="kpiIntersections">—</div>
+              <div class="kpi-sub">Graph vertices (V)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Roads</div>
+              <div class="kpi-value" id="kpiTotalRoads">—</div>
+              <div class="kpi-sub">Weighted edges (E)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active Roads</div>
+              <div class="kpi-value" id="kpiActiveRoads">—</div>
+              <div class="kpi-sub">Open to traffic</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Closed Roads</div>
+              <div class="kpi-value" id="kpiClosedRoads">—</div>
+              <div class="kpi-sub">Unavailable in routing</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Congested Roads</div>
+              <div class="kpi-value" id="kpiCongestedRoads">—</div>
+              <div class="kpi-sub">Heavy + Severe segments</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Average Travel Time</div>
+              <div class="kpi-value small-text" id="kpiAvgTime">—</div>
+              <div class="kpi-sub" id="kpiAvgTimeMin">Across open roads</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Traffic Distribution</h2>
+                  <p class="card-desc">Current congestion classification across all road segments.</p>
+                </div>
+              </div>
+              <div class="dist-list" id="trafficDistributionList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Traffic &amp; Routing Updates</h2>
+                  <p class="card-desc">Persisted log of route calculations and road-network changes.</p>
+                </div>
+              </div>
+              <div class="feed-list" id="recentActivityList"></div>
+            </div>
+          </div>
+
+          <div class="card card-tint">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Recent Shortest-Path Queries</h2>
+                <p class="card-desc">Calculated by the C++17 graph engine using authoritative Kharghar weights.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btnDashGoAlgorithms">Compare Algorithms &rarr;</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Algorithm</th>
+                    <th>Journey Duration</th>
+                    <th>Compute Time</th>
+                    <th>Path</th>
+                  </tr>
+                </thead>
+                <tbody id="recentRoutesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 2: ROAD MAP & ROUTE FINDER -->
+        <section id="page-map" class="page">
+          <div class="route-bar">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="routeSource">Source Intersection</label>
+              <select class="form-control" id="routeSource"></select>
+            </div>
+            <button class="btn btn-outline" id="btnSwapRoute" title="Swap source and destination">&#8644;</button>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="routeDest">Destination Intersection</label>
+              <select class="form-control" id="routeDest"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="routeAlgo">Shortest-Path Algorithm</label>
+              <select class="form-control" id="routeAlgo">
+                <option value="dijkstra">Dijkstra (Adjacency List)</option>
+                <option value="matrix">Dijkstra (Adjacency Matrix)</option>
+                <option value="bellman">Bellman-Ford (Edge List)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="btnCalculateRoute">Calculate Route</button>
+            <button class="btn btn-outline" id="btnClearRoute">Clear Route</button>
+          </div>
+
+          <div class="grid-map-layout">
+            <div class="map-card">
+              <div class="map-toolbar">
+                <div class="map-controls">
+                  <button class="btn btn-outline btn-sm" id="btnZoomIn">Zoom In (+)</button>
+                  <button class="btn btn-outline btn-sm" id="btnZoomOut">Zoom Out (&minus;)</button>
+                  <button class="btn btn-outline btn-sm" id="btnResetView">Reset View</button>
+                  <button class="btn btn-outline btn-sm" id="btnFitNetwork">Fit Network</button>
+                </div>
+                <div class="map-legend">
+                  <span class="legend-item"><span class="dot" style="background:#16a34a"></span>Free</span>
+                  <span class="legend-item"><span class="dot" style="background:#eab308"></span>Moderate</span>
+                  <span class="legend-item"><span class="dot" style="background:#f97316"></span>Heavy</span>
+                  <span class="legend-item"><span class="dot" style="background:#dc2626"></span>Severe</span>
+                  <span class="legend-item"><span class="dot" style="background:#64748b"></span>Closed</span>
+                  <span class="legend-item"><span class="dot" style="background:#25C5E9"></span>Selected Route</span>
+                </div>
+              </div>
+
+              <div class="map-viewport" id="mapViewport">
+                <svg id="khargharMap" viewBox="0 0 1020 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive Navi Mumbai Kharghar Road Network Map"></svg>
+                <div class="map-tooltip" id="mapTooltip"></div>
+              </div>
+              <div style="margin-top:8px;font-size:11.5px;color:var(--text-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <span>Tip: Drag map to pan, scroll to zoom, click any intersection or road to inspect details.</span>
+                <span>Indian Left-Hand Traffic Simulation • Schematic Signal Indicators (Not Live Control)</span>
+              </div>
+            </div>
+
+            <div class="inspector-panel">
+              <div class="card" id="routeSummaryCard">
+                <h2 class="card-title">Route Result</h2>
+                <p class="card-desc" id="routeSummarySubtitle">Select source, destination, and algorithm, then click Calculate Route.</p>
+                <div id="routeResultContent"></div>
+              </div>
+
+              <div class="card" id="mapInspectorCard">
+                <h2 class="card-title">Network Inspector</h2>
+                <p class="card-desc">Click an intersection or road on the map to inspect its graph properties.</p>
+                <div id="mapInspectorContent">
+                  <div class="alert-box alert-info">
+                    No element selected yet. Click any junction circle or road line on the Kharghar map.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3: TRAFFIC & ROAD MANAGEMENT -->
+        <section id="page-traffic" class="page">
+          <div class="grid-mgmt">
+            <div>
+              <div class="card">
+                <h2 class="card-title">Update Road Traffic &amp; Closure</h2>
+                <p class="card-desc">Changes immediately update SQLite and the active C++ graph.</p>
+                <div class="form-group" style="margin-top:12px">
+                  <label class="form-label" for="mgmtRoadSelect">Select Road</label>
+                  <select class="form-control" id="mgmtRoadSelect"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="mgmtTravelTime">Travel Time (minutes)</label>
+                  <input type="number" step="0.5" min="0.5" max="300" class="form-control" id="mgmtTravelTime" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Quick Congestion Preset</label>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm preset-btn" data-mult="1.0">Free (1.0&times;)</button>
+                    <button type="button" class="btn btn-outline btn-sm preset-btn" data-mult="1.45">Moderate (1.45&times;)</button>
+                    <button type="button" class="btn btn-outline btn-sm preset-btn" data-mult="1.9">Heavy (1.9&times;)</button>
+                    <button type="button" class="btn btn-outline btn-sm preset-btn" data-mult="2.6">Severe (2.6&times;)</button>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+                  <button class="btn btn-primary" id="btnUpdateRoad">Update Travel Time</button>
+                  <button class="btn btn-danger" id="btnCloseRoad">Close Road</button>
+                  <button class="btn btn-secondary" id="btnReopenRoad">Reopen Road</button>
+                </div>
+                <div id="mgmtFeedback"></div>
+              </div>
+
+              <div class="card">
+                <h2 class="card-title">Add New Road Connection</h2>
+                <p class="card-desc">Insert a weighted edge into the synchronized graph structures.</p>
+                <div class="form-group" style="margin-top:10px">
+                  <label class="form-label" for="addRoadName">Road Name</label>
+                  <input type="text" class="form-control" id="addRoadName" placeholder="e.g., Sector 12-Sector 20 Bypass" />
+                </div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="addRoadU">From Intersection (u)</label>
+                    <select class="form-control" id="addRoadU"></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="addRoadV">To Intersection (v)</label>
+                    <select class="form-control" id="addRoadV"></select>
+                  </div>
+                </div>
+                <div class="form-grid" style="margin-top:8px">
+                  <div class="form-group">
+                    <label class="form-label" for="addRoadTime">Travel Time (min)</label>
+                    <input type="number" step="0.5" min="0.5" max="300" value="4.0" class="form-control" id="addRoadTime" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="addRoadDirected">Direction</label>
+                    <select class="form-control" id="addRoadDirected">
+                      <option value="false">Two-Way (Undirected)</option>
+                      <option value="true">One-Way (Directed u &rarr; v)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top:8px">
+                  <label class="form-label" for="addRoadType">Road Type</label>
+                  <select class="form-control" id="addRoadType">
+                    <option value="main">Main Arterial</option>
+                    <option value="internal">Internal Sector Road</option>
+                    <option value="highway">Highway / Expressway</option>
+                    <option value="flyover">Flyover</option>
+                    <option value="underpass">Underpass</option>
+                    <option value="oneway">One-Way Link</option>
+                  </select>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                  <button class="btn btn-secondary" id="btnAddRoad">Add Road</button>
+                  <button class="btn btn-outline" id="btnResetNetwork">Reset Simulation</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Kharghar Road Segments</h2>
+                  <p class="card-desc">All edges with weights in <span class="mono">hr / min / sec</span> and live congestion status.</p>
+                </div>
+                <input type="text" class="form-control" id="roadFilterInput" placeholder="Filter roads..." style="max-width:220px" />
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Road Name</th>
+                      <th>Connection</th>
+                      <th>Type</th>
+                      <th>Travel Time</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mgmtRoadsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 4: ALGORITHMS & GRAPH STRUCTURES -->
+        <section id="page-algorithms" class="page">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Algorithm Comparison on Identical Kharghar Graph</h2>
+                <p class="card-desc">Runs Dijkstra (Adjacency List), Dijkstra (Adjacency Matrix), and Bellman-Ford (Edge List) on identical inputs.</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="cmpSource">Source Intersection</label>
+                <select class="form-control" id="cmpSource"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cmpDest">Destination Intersection</label>
+                <select class="form-control" id="cmpDest"></select>
+              </div>
+              <div class="form-group">
+                <button class="btn btn-primary" id="btnRunComparison">Compare Algorithms</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-top:14px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Algorithm</th>
+                    <th>Representation</th>
+                    <th>Calculated Path</th>
+                    <th>Total Travel Time</th>
+                    <th>Exec Time</th>
+                    <th>Relaxations</th>
+                    <th>Operations</th>
+                    <th>Time Complexity</th>
+                    <th>Aux Space</th>
+                  </tr>
+                </thead>
+                <tbody id="algoComparisonTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h2 class="card-title">Negative-Weight &amp; Negative-Cycle Validation</h2>
+              <p class="card-desc">
+                Isolated academic test cases (kept separate from normal positive Kharghar road travel times) verifying Dijkstra's rejection rule and Bellman-Ford's negative-cycle safeguard.
+              </p>
+              <div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" id="btnNegValidDemo">Test Negative Edge (No Cycle)</button>
+                <button class="btn btn-danger btn-sm" id="btnNegCycleDemo">Test Reachable Negative Cycle</button>
+              </div>
+              <div id="negativeDemoOutput"></div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">Representation Storage &amp; Complexity Summary</h2>
+              <p class="card-desc">Live memory footprint of the active Kharghar network across all 3 synchronized structures.</p>
+              <div class="table-wrap" style="margin-top:12px">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Representation</th>
+                      <th>Space</th>
+                      <th>Current Size</th>
+                      <th>Used By</th>
+                    </tr>
+                  </thead>
+                  <tbody id="memorySummaryTableBody"></tbody>
+                </table>
+              </div>
+              <p style="font-size:12px;color:var(--text-muted);margin:10px 0 0;">
+                <strong>Theoretical vs Measured Performance:</strong> Adjacency List + Min-Heap gives <span class="mono">O((V+E) log V)</span> and scales best on sparse road networks (<span class="mono">E &approx; 2V–4V</span>). Adjacency Matrix costs <span class="mono">O(V&sup2;)</span> even when sparse. On very small or shallow graphs, Bellman-Ford's contiguous edge-list array and early termination can yield surprisingly fast wall-clock times due to CPU cache locality despite higher operation counts.
+              </p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Graph Representation Inspector</h2>
+                <p class="card-desc">Inspect the exact Adjacency List, Adjacency Matrix, and Edge List built by the C++ engine.</p>
+              </div>
+              <div class="tabs" style="margin-bottom:0">
+                <button class="tab-btn active" data-struct="adjlist">Adjacency List</button>
+                <button class="tab-btn" data-struct="matrix">Adjacency Matrix</button>
+                <button class="tab-btn" data-struct="edgelist">Edge List</button>
+              </div>
+            </div>
+            <div class="code-box" id="structurePreviewBox">Loading...</div>
+          </div>
+        </section>
+
+        <!-- PAGE 5: BENCHMARKS & TESTS -->
+        <section id="page-benchmarks" class="page">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Reproducible C++ Chrono Benchmarks (10–2000 Vertices)</h2>
+                <p class="card-desc">Fixed seed (<span class="mono">2026051</span>), 5 repeated runs per config, graph generation timed separately from algorithm execution.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="btnRunBenchmarks">Re-run C++ Benchmarks</button>
+                <a class="btn btn-outline btn-sm" href="/api/benchmarks/csv" download>Export CSV</a>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:12px">
+              <div>
+                <img src="/graphs/chart_1_dijkstra_vs_bellman_ford.png" alt="Dijkstra vs Bellman-Ford Runtime" class="chart-img" id="chartImg1" />
+              </div>
+              <div>
+                <img src="/graphs/chart_2_list_vs_matrix.png" alt="Adjacency List vs Matrix Runtime" class="chart-img" id="chartImg2" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <img src="/graphs/chart_3_sparse_vs_dense.png" alt="Sparse vs Dense Runtime" class="chart-img" id="chartImg3" />
+              </div>
+              <div>
+                <img src="/graphs/chart_4_memory_usage.png" alt="Graph Memory Usage Comparison" class="chart-img" id="chartImg4" />
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Dataset</th>
+                    <th>V</th>
+                    <th>E</th>
+                    <th>Density</th>
+                    <th>Topology</th>
+                    <th>Algorithm</th>
+                    <th>Representation</th>
+                    <th>Avg (&mu;s)</th>
+                    <th>Median (&mu;s)</th>
+                    <th>Ops</th>
+                    <th>Relaxations</th>
+                    <th>Graph Mem (B)</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="benchmarkTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Automated Edge-Case &amp; Correctness Test Suite</h2>
+                <p class="card-desc" id="testSummaryText">18 reproducible C++ unit &amp; edge-case validations.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btnRunTests">Re-run Test Suite</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Test Case</th>
+                    <th>Category</th>
+                    <th>Input</th>
+                    <th>Expected Output</th>
+                    <th>Actual Output</th>
+                    <th>Result</th>
+                  </tr>
+                </thead>
+                <tbody id="testsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/map.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

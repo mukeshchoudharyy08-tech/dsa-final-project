@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Analytical Benchmark Report — Case Study No. 51</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm 14mm;
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 9pt;
+      color: #238689;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    @bottom-left {
+      content: "Case Study No. 51 • Navi Mumbai / Kharghar Traffic Congestion Analyzer";
+      font-size: 9pt;
+      color: #456669;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #022225;
+    background: #ffffff;
+    font-size: 10pt;
+    line-height: 1.48;
+    margin: 0;
+  }
+  .cover-banner {
+    background: #022225;
+    color: #F2FFF6;
+    padding: 18px 22px;
+    border-radius: 10px;
+    border-bottom: 5px solid #25C5E9;
+    margin-bottom: 16px;
+  }
+  .cover-banner h1 {
+    margin: 0 0 6px;
+    font-size: 17pt;
+    color: #F2FFF6;
+  }
+  .cover-banner p {
+    margin: 0;
+    color: #CAFFDE;
+    font-size: 10pt;
+  }
+  h2 {
+    color: #022225;
+    border-bottom: 2px solid #238689;
+    padding-bottom: 4px;
+    margin-top: 16px;
+    font-size: 12.5pt;
+    page-break-after: avoid;
+  }
+  h3 {
+    color: #238689;
+    font-size: 10.8pt;
+    margin: 10px 0 4px;
+    page-break-after: avoid;
+  }
+  .callout {
+    background: #F2FFF6;
+    border: 1px solid #8fd4b0;
+    border-left: 4px solid #25C5E9;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin: 10px 0;
+  }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 10px 0 14px;
+  }
+  .kpi {
+    background: #CAFFDE;
+    border: 1px solid #8fd4b0;
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .kpi .k { font-size: 8pt; font-weight: 700; color: #238689; text-transform: uppercase; }
+  .kpi .v { font-size: 13pt; font-weight: 800; color: #022225; margin-top: 2px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+    margin: 8px 0 14px;
+  }
+  th {
+    background: #022225;
+    color: #F2FFF6;
+    padding: 5px 6px;
+    text-align: left;
+  }
+  td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #d4f2df;
+  }
+  tr:nth-child(even) { background: #F2FFF6; }
+  .pill-pass {
+    background: #dcfce7;
+    color: #14532d;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 7.5pt;
+  }
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 10px 0;
+    page-break-inside: avoid;
+  }
+  .chart-box {
+    border: 1px solid #bde8ce;
+    border-radius: 8px;
+    padding: 8px;
+    background: #ffffff;
+  }
+  .chart-box img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .chart-caption {
+    font-size: 8.5pt;
+    color: #456669;
+    margin-top: 5px;
+  }
+  .page-break {
+    page-break-before: always;
+  }
+</style>
+</head>
+<body>
+  <div class="cover-banner">
+    <h1>Benchmark Package &amp; Analytical Report — Case Study No. 51</h1>
+    <p>Real-Time Traffic Congestion Analyzer • Navi Mumbai / Kharghar Road-Network Investigation</p>
+  </div>
+
+  <div class="callout">
+    <strong>Methodology Note:</strong> All timings were measured in C++17 (<span style="font-family:monospace">-O2</span>) using <span style="font-family:monospace">std::chrono::steady_clock</span> with fixed deterministic seed <span style="font-family:monospace">2026051</span>, 1 warm-up pass, and 5 measured repetitions per configuration. Graph construction time was strictly separated from shortest-path execution time. Travel times in the Kharghar model represent simulated model weights in minutes (displayed in <span style="font-family:monospace">hr / min / sec</span>), whereas algorithm benchmarks are reported in microseconds (&mu;s).
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi"><div class="k">Kharghar Model</div><div class="v">19 V / 38 E</div></div>
+    <div class="kpi"><div class="k">Benchmark Runs</div><div class="v">38 Configs</div></div>
+    <div class="kpi"><div class="k">Correctness Suite</div><div class="v">18 / 18 PASS</div></div>
+    <div class="kpi"><div class="k">Max Tested Scale</div><div class="v">V=2000 / E=50k</div></div>
+  </div>
+
+  <h2>1. Experimental Setup &amp; Authoritative Kharghar Graph Model</h2>
+  <p>
+    The urban mobility scenario models <strong>19 Navi Mumbai / Kharghar intersections</strong> (Ghansoli, Kopar Khairane, Vashi, Nerul, Seawoods, CBD Belapur, Kharghar Railway Station, Little World Mall, Hiranandani Complex, Sector 7, Utsav Chowk, Sector 12, Central Park, Sector 20, Sector 35, Taloja Link Road, Taloja, Kalamboli, and Panvel) connected by <strong>38 weighted road segments</strong> (29 two-way roads and 9 directed one-way flyovers, underpasses, and U-turn bays, expanding to 65 active directed edges when Road #28 is closed).
+  </p>
+  <p>
+    Every network state is stored symmetrically across three synchronized C++ structures inside <span style="font-family:monospace">TrafficGraph</span> (<span style="font-family:monospace">src/traffic_engine.cpp</span>) and persisted in SQLite (<span style="font-family:monospace">data/traffic_network.db</span>):
+  </p>
+  <ul>
+    <li><strong>Adjacency List (<span style="font-family:monospace">O(V + E)</span>, 2,016 bytes on Kharghar):</strong> Used by binary min-heap Dijkstra (<span style="font-family:monospace">O((V + E) log V)</span>).</li>
+    <li><strong>Adjacency Matrix (<span style="font-family:monospace">O(V&sup2;)</span>, 9,120 bytes on Kharghar):</strong> Used by linear-scan Dijkstra (<span style="font-family:monospace">O(V&sup2;)</span>) for density comparison.</li>
+    <li><strong>Edge List (<span style="font-family:monospace">O(V + E)</span>, 5,816 bytes on Kharghar):</strong> Used by Bellman-Ford (<span style="font-family:monospace">O(VE)</span>) with early termination and reachable negative-cycle BFS detection.</li>
+  </ul>
+
+  <h2>2. Labelled Experimental Graphs (Measured Data)</h2>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <img src="../graphs/chart_1_dijkstra_vs_bellman_ford.png" alt="Chart 1" />
+      <div class="chart-caption"><strong>Figure 1:</strong> Sparse scaling (10–2000 vertices). Dijkstra (Adjacency List) remains sub-100 &mu;s at V=2000 (99.08 &mu;s) while Bellman-Ford scales to 246.14 &mu;s.</div>
+    </div>
+    <div class="chart-box">
+      <img src="../graphs/chart_2_list_vs_matrix.png" alt="Chart 2" />
+      <div class="chart-caption"><strong>Figure 2:</strong> On sparse networks (V=1000, E=3200), Adjacency Matrix scans O(V&sup2;) cells (2191.43 &mu;s), making it ~29.5&times; slower than Adjacency List (74.35 &mu;s).</div>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <img src="../graphs/chart_3_sparse_vs_dense.png" alt="Chart 3" />
+      <div class="chart-caption"><strong>Figure 3:</strong> Dense graph scaling up to V=500, E=50,000. Bellman-Ford reaches 588.70 &mu;s (526,194 ops) vs Dijkstra List 95.26 &mu;s and Matrix 138.78 &mu;s.</div>
+    </div>
+    <div class="chart-box">
+      <img src="../graphs/chart_4_memory_usage.png" alt="Chart 4" />
+      <div class="chart-caption"><strong>Figure 4:</strong> Log-scale storage comparison. At V=1000 sparse, Matrix requires 24,024,000 bytes (~24 MB) whereas Adjacency List requires only 163,584 bytes (~164 KB).</div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+  <h2>3. Complete Measured Benchmark Results Table</h2>
+  <p>All 38 benchmark configurations passed automated shortest-path cost parity (<span style="font-family:monospace">PASS</span>).</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Dataset</th><th>V</th><th>E</th><th>Density</th><th>Topology</th>
+        <th>Algorithm</th><th>Representation</th><th>Avg (&mu;s)</th><th>Med (&mu;s)</th>
+        <th>Ops</th><th>Relax</th><th>Mem (B)</th><th>Check</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+          <td><strong>V=10 Sparse</strong></td>
+          <td>10</td>
+          <td>22</td>
+          <td>0.4889</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>0.84</td>
+          <td>0.79</td>
+          <td>29</td>
+          <td>8</td>
+          <td>1,200</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=10 Sparse</strong></td>
+          <td>10</td>
+          <td>22</td>
+          <td>0.4889</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>0.49</td>
+          <td>0.46</td>
+          <td>90</td>
+          <td>8</td>
+          <td>2,640</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=10 Sparse</strong></td>
+          <td>10</td>
+          <td>22</td>
+          <td>0.4889</td>
+          <td>sparse</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>1.35</td>
+          <td>0.75</td>
+          <td>200</td>
+          <td>25</td>
+          <td>3,424</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=25 Sparse</strong></td>
+          <td>25</td>
+          <td>65</td>
+          <td>0.2167</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>1.86</td>
+          <td>1.83</td>
+          <td>181</td>
+          <td>35</td>
+          <td>3,528</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=25 Sparse</strong></td>
+          <td>25</td>
+          <td>65</td>
+          <td>0.2167</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>2.59</td>
+          <td>2.33</td>
+          <td>1175</td>
+          <td>35</td>
+          <td>15,600</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=25 Sparse</strong></td>
+          <td>25</td>
+          <td>65</td>
+          <td>0.2167</td>
+          <td>sparse</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>1.82</td>
+          <td>1.75</td>
+          <td>610</td>
+          <td>83</td>
+          <td>10,208</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=50 Sparse</strong></td>
+          <td>50</td>
+          <td>150</td>
+          <td>0.1224</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>5.91</td>
+          <td>6.79</td>
+          <td>362</td>
+          <td>69</td>
+          <td>7,704</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=50 Sparse</strong></td>
+          <td>50</td>
+          <td>150</td>
+          <td>0.1224</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>10.08</td>
+          <td>10.38</td>
+          <td>4450</td>
+          <td>69</td>
+          <td>61,200</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=50 Sparse</strong></td>
+          <td>50</td>
+          <td>150</td>
+          <td>0.1224</td>
+          <td>sparse</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>5.34</td>
+          <td>4.17</td>
+          <td>1626</td>
+          <td>199</td>
+          <td>23,304</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=100 Sparse</strong></td>
+          <td>100</td>
+          <td>320</td>
+          <td>0.0646</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>10.53</td>
+          <td>9.62</td>
+          <td>779</td>
+          <td>159</td>
+          <td>16,392</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=100 Sparse</strong></td>
+          <td>100</td>
+          <td>320</td>
+          <td>0.0646</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>31.76</td>
+          <td>30.92</td>
+          <td>16700</td>
+          <td>159</td>
+          <td>242,400</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=100 Sparse</strong></td>
+          <td>100</td>
+          <td>320</td>
+          <td>0.0646</td>
+          <td>sparse</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>11.43</td>
+          <td>10.42</td>
+          <td>4081</td>
+          <td>452</td>
+          <td>49,832</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=250 Sparse</strong></td>
+          <td>250</td>
+          <td>800</td>
+          <td>0.0257</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>20.43</td>
+          <td>18.54</td>
+          <td>1641</td>
+          <td>360</td>
+          <td>40,968</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=250 Sparse</strong></td>
+          <td>250</td>
+          <td>800</td>
+          <td>0.0257</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>155.35</td>
+          <td>152.46</td>
+          <td>88250</td>
+          <td>360</td>
+          <td>1,506,000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=250 Sparse</strong></td>
+          <td>250</td>
+          <td>800</td>
+          <td>0.0257</td>
+          <td>sparse</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>26.78</td>
+          <td>24.46</td>
+          <td>10199</td>
+          <td>1452</td>
+          <td>124,568</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=500 Sparse</strong></td>
+          <td>500</td>
+          <td>1600</td>
+          <td>0.0128</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>31.58</td>
+          <td>30.88</td>
+          <td>2635</td>
+          <td>684</td>
+          <td>81,792</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=500 Sparse</strong></td>
+          <td>500</td>
+          <td>1600</td>
+          <td>0.0128</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>537.97</td>
+          <td>515.17</td>
+          <td>273500</td>
+          <td>684</td>
+          <td>6,012,000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=500 Sparse</strong></td>
+          <td>500</td>
+          <td>1600</td>
+          <td>0.0128</td>
+          <td>sparse</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>50.47</td>
+          <td>48.12</td>
+          <td>23264</td>
+          <td>2932</td>
+          <td>248,992</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=1000 Sparse</strong></td>
+          <td>1000</td>
+          <td>3200</td>
+          <td>0.0064</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>74.35</td>
+          <td>72.33</td>
+          <td>6598</td>
+          <td>1446</td>
+          <td>163,584</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=1000 Sparse</strong></td>
+          <td>1000</td>
+          <td>3200</td>
+          <td>0.0064</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>2191.43</td>
+          <td>2220.42</td>
+          <td>1423000</td>
+          <td>1446</td>
+          <td>24,024,000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=1000 Sparse</strong></td>
+          <td>1000</td>
+          <td>3200</td>
+          <td>0.0064</td>
+          <td>sparse</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>89.77</td>
+          <td>85.04</td>
+          <td>52344</td>
+          <td>7014</td>
+          <td>497,984</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=2000 Sparse</strong></td>
+          <td>2000</td>
+          <td>6500</td>
+          <td>0.0033</td>
+          <td>sparse</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>99.08</td>
+          <td>95.71</td>
+          <td>10803</td>
+          <td>2715</td>
+          <td>333,912</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=2000 Sparse</strong></td>
+          <td>2000</td>
+          <td>6500</td>
+          <td>0.0033</td>
+          <td>sparse</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>246.14</td>
+          <td>236.21</td>
+          <td>119130</td>
+          <td>16138</td>
+          <td>1,013,912</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=25 Dense</strong></td>
+          <td>25</td>
+          <td>220</td>
+          <td>0.7333</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>3.53</td>
+          <td>2.33</td>
+          <td>382</td>
+          <td>52</td>
+          <td>10,152</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=25 Dense</strong></td>
+          <td>25</td>
+          <td>220</td>
+          <td>0.7333</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>2.47</td>
+          <td>2.08</td>
+          <td>975</td>
+          <td>51</td>
+          <td>15,600</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=25 Dense</strong></td>
+          <td>25</td>
+          <td>220</td>
+          <td>0.7333</td>
+          <td>dense</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>2.78</td>
+          <td>2.75</td>
+          <td>1990</td>
+          <td>139</td>
+          <td>34,192</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=50 Dense</strong></td>
+          <td>50</td>
+          <td>900</td>
+          <td>0.7347</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>5.14</td>
+          <td>5.00</td>
+          <td>1367</td>
+          <td>137</td>
+          <td>39,264</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=50 Dense</strong></td>
+          <td>50</td>
+          <td>900</td>
+          <td>0.7347</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>7.14</td>
+          <td>6.38</td>
+          <td>3750</td>
+          <td>136</td>
+          <td>61,200</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=50 Dense</strong></td>
+          <td>50</td>
+          <td>900</td>
+          <td>0.7347</td>
+          <td>dense</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>10.16</td>
+          <td>10.08</td>
+          <td>7930</td>
+          <td>392</td>
+          <td>138,864</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=100 Dense</strong></td>
+          <td>100</td>
+          <td>3600</td>
+          <td>0.7273</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>19.54</td>
+          <td>19.08</td>
+          <td>5990</td>
+          <td>285</td>
+          <td>154,776</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=100 Dense</strong></td>
+          <td>100</td>
+          <td>3600</td>
+          <td>0.7273</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>37.38</td>
+          <td>37.54</td>
+          <td>17700</td>
+          <td>285</td>
+          <td>242,400</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=100 Dense</strong></td>
+          <td>100</td>
+          <td>3600</td>
+          <td>0.7273</td>
+          <td>dense</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>38.76</td>
+          <td>38.54</td>
+          <td>31745</td>
+          <td>889</td>
+          <td>555,576</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=250 Dense</strong></td>
+          <td>250</td>
+          <td>18000</td>
+          <td>0.5783</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>86.92</td>
+          <td>86.00</td>
+          <td>27978</td>
+          <td>862</td>
+          <td>762,792</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=250 Dense</strong></td>
+          <td>250</td>
+          <td>18000</td>
+          <td>0.5783</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>348.72</td>
+          <td>340.75</td>
+          <td>106750</td>
+          <td>857</td>
+          <td>1,506,000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=250 Dense</strong></td>
+          <td>250</td>
+          <td>18000</td>
+          <td>0.5783</td>
+          <td>dense</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>213.68</td>
+          <td>212.88</td>
+          <td>189198</td>
+          <td>3203</td>
+          <td>2,772,792</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=500 Dense</strong></td>
+          <td>500</td>
+          <td>50000</td>
+          <td>0.4008</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency List</td>
+          <td>95.26</td>
+          <td>94.04</td>
+          <td>5419</td>
+          <td>1280</td>
+          <td>2,116,776</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=500 Dense</strong></td>
+          <td>500</td>
+          <td>50000</td>
+          <td>0.4008</td>
+          <td>dense</td>
+          <td>Dijkstra</td>
+          <td>Adjacency Matrix</td>
+          <td>138.78</td>
+          <td>135.67</td>
+          <td>23500</td>
+          <td>1276</td>
+          <td>6,012,000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td><strong>V=500 Dense</strong></td>
+          <td>500</td>
+          <td>50000</td>
+          <td>0.4008</td>
+          <td>dense</td>
+          <td>Bellman-Ford</td>
+          <td>Edge List</td>
+          <td>588.70</td>
+          <td>582.62</td>
+          <td>526194</td>
+          <td>7164</td>
+          <td>7,704,776</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+    </tbody>
+  </table>
+
+  <h2>4. Runtime, Memory &amp; Honest Interpretation of Surprising Results</h2>
+  <h3>4.1 Sparse vs Dense Behaviour</h3>
+  <p>
+    Road networks are inherently sparse (Kharghar has V=19, E=38, density &approx; 0.22; realistic city-wide graphs have E &approx; 2V–4V and density &lt; 0.01). At V=1000 sparse (E=3200), Dijkstra with Adjacency List completed in <strong>74.35 &mu;s</strong> (6598 operations) while Adjacency Matrix required <strong>2191.43 &mu;s</strong> (1423000 operations) and <strong>146.9&times; more RAM</strong> (24,024,000 B vs 163,584 B).
+  </p>
+  <h3>4.2 Why Bellman-Ford Looked Competitive on Tiny &amp; Early-Stopping Graphs</h3>
+  <p>
+    An honest inspection of the measured data shows that on very small networks (e.g., Kharghar V=19: Bellman-Ford ~2.3 &mu;s vs Dijkstra List ~3.8–9.3 &mu;s; or V=25 Sparse: 1.82 &mu;s vs 1.86 &mu;s), Bellman-Ford occasionally finished slightly faster in wall-clock microseconds despite performing 3.6&times;–5&times; more operations. Two hardware/algorithmic reasons explain this: (1) our Edge List is a flat contiguous <span style="font-family:monospace">std::vector&lt;DirectedEdge&gt;</span> with sequential L1 cache access, avoiding binary-heap pointer chasing; and (2) early termination stops Bellman-Ford after only 4–7 passes on shallow random graphs instead of all V&minus;1 passes. However, once edge count grows (V=500 Dense, E=50,000), Bellman-Ford degrades steeply to <strong>588.70 &mu;s</strong> (6.2&times; slower than Dijkstra List).
+  </p>
+
+  <div class="page-break"></div>
+  <h2>5. Correctness Validation &amp; Edge-Case Evidence (18 / 18 PASS)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>Test Case</th><th>Category</th><th>Input Summary</th><th>Measured Actual Output</th><th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+          <td>1</td>
+          <td><strong>Empty graph input</strong></td>
+          <td>Boundary</td>
+          <td>V=0, E=0, query(0->1)</td>
+          <td>Dijkstra err='Graph is empty (0 intersections).', BF err='Graph is empty (0 intersections).'</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>2</td>
+          <td><strong>Single vertex graph</strong></td>
+          <td>Boundary</td>
+          <td>V=1 (id=0), E=0, query(0->0)</td>
+          <td>Dijkstra cost=0.000000 path=[0]</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>3</td>
+          <td><strong>Source equals destination</strong></td>
+          <td>Identity</td>
+          <td>Kharghar query(6->6)</td>
+          <td>Cost=0.000000 min, path=[6]</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>4</td>
+          <td><strong>Disconnected components</strong></td>
+          <td>Connectivity</td>
+          <td>Edges (0-1), (2-3), query(0->3)</td>
+          <td>Dijkstra reachable=false, BF reachable=false</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>5</td>
+          <td><strong>Unreachable destination (one-way)</strong></td>
+          <td>Directed</td>
+          <td>0->1, 2->1, query(0->2)</td>
+          <td>Dijkstra=Unreachable, BF=Unreachable</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>6</td>
+          <td><strong>Equal-cost alternative paths</strong></td>
+          <td>Correctness</td>
+          <td>0->1->3 (10m) vs 0->2->3 (10m)</td>
+          <td>List=10.000000, Matrix=10.000000, BF=10.000000 path=[0->2->3]</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>7</td>
+          <td><strong>Duplicate/parallel edges</strong></td>
+          <td>Edge Cases</td>
+          <td>Two edges 0->1: 12.0m and 4.5m</td>
+          <td>Selected roadId=2, cost=4.500000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>8</td>
+          <td><strong>Zero-weight edges</strong></td>
+          <td>Boundary</td>
+          <td>0->1 (0m), 1->2 (0m), query(0->2)</td>
+          <td>Dijkstra=0.000000, BF=0.000000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>9</td>
+          <td><strong>One-way road enforcement</strong></td>
+          <td>Directed</td>
+          <td>One-way X->Y (3.5m): test 0->1 and 1->0</td>
+          <td>0->1 cost=3.500000, 1->0 reachable=false</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>10</td>
+          <td><strong>Road closure rerouting & identity preservation</strong></td>
+          <td>Traffic Control</td>
+          <td>Close road 1 (0-2, 2m); detour 0-1-2 costs 8m</td>
+          <td>Path=[0->1->2] cost=8.000000 preserved=yes</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>11</td>
+          <td><strong>Road reopening restores optimal route</strong></td>
+          <td>Traffic Control</td>
+          <td>Reopen road 1 (0-2, 2m) and recalculate 0->2</td>
+          <td>Path=[0->2] cost=2.000000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>12</td>
+          <td><strong>Invalid vertex IDs</strong></td>
+          <td>Validation</td>
+          <td>Query (-5->6) and (0->999) on V=19 graph</td>
+          <td>Err='Invalid source or destination intersection ID.'</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>13</td>
+          <td><strong>Negative edge weight handling</strong></td>
+          <td>Algorithm Rules</td>
+          <td>0->1(5), 0->2(6), 2->1(-3), 1->3(2); query(0->3)</td>
+          <td>Dijkstra rejected=true, BF path=[0->2->1->3] cost=5.000000</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>14</td>
+          <td><strong>Reachable negative cycle detection</strong></td>
+          <td>Algorithm Rules</td>
+          <td>0->1(4), cycle 1->2(-3)->1(-2), 2->3(3); query(0->3)</td>
+          <td>negCycle=true, reachable=false, status='Undefined (Negative Cycle)'</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>15</td>
+          <td><strong>Boundary large chain (V=1000, E=999)</strong></td>
+          <td>Scalability</td>
+          <td>Directed chain 0->1->...->999 (1.5m/edge)</td>
+          <td>Dijkstra=1498.500000m (16.875000us), BF=1498.500000m (7.708000us)</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>16</td>
+          <td><strong>Traffic weight update rerouting</strong></td>
+          <td>Dynamic Traffic</td>
+          <td>Kharghar Stn(6)->Utsav Chowk(10): spike road 15 from 4.5m to 25m</td>
+          <td>Initial=4.500000m, Congested=12.000000m via [6->8->9->10], Restored=4.500000m</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>17</td>
+          <td><strong>Vertex & Edge insertion/deletion sync</strong></td>
+          <td>Graph Mutation</td>
+          <td>Insert vertex & road -> route -> delete road & vertex</td>
+          <td>Reachable=true, Final V=19, E=38</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+<tr>
+          <td>18</td>
+          <td><strong>Kharghar network cross-algorithm parity</strong></td>
+          <td>End-to-End Parity</td>
+          <td>Ghansoli (0) -> Panvel (18) across all 3 implementations</td>
+          <td>List=0 hr 37 min, Matrix=0 hr 37 min, BF=0 hr 37 min</td>
+          <td><span class="pill-pass">PASS</span></td>
+        </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h2>6. Evidence-Based Recommendation, Conclusion &amp; Limitations</h2>
+  <div class="callout">
+    <strong>Final Recommendation:</strong> Use <strong>Dijkstra's Algorithm with an Adjacency List and Binary Min-Heap</strong> (<span style="font-family:monospace">O((V+E) log V)</span> time, <span style="font-family:monospace">O(V+E)</span> space) as the primary production routing engine for urban road networks, paired with an auxiliary <strong>Edge List</strong> (<span style="font-family:monospace">O(V+E)</span>) to manage road metadata, dynamic travel-time updates, and road closures cleanly. Reserve <strong>Bellman-Ford</strong> for academic verification or specialized scenarios where negative edge weights may appear.
+  </div>
+  <h3>Assumptions &amp; Limitations</h3>
+  <ul>
+    <li><strong>Simulated Traffic Weights:</strong> Travel times are static per query and manually or preset updated; live GPS probe feeds and time-dependent turn penalties are outside this academic scope.</li>
+    <li><strong>Non-Negativity Guard:</strong> Dijkstra requires <span style="font-family:monospace">w &ge; 0</span>; our C++ engine enforces an explicit pre-check and rejects negative weights rather than returning corrupted paths.</li>
+    <li><strong>Memory Upper Bound for Matrix:</strong> Adjacency Matrix benchmarking was capped at V=1000 (24 MB) on sparse and V=500 on dense because quadratic <span style="font-family:monospace">O(V&sup2;)</span> allocation becomes impractical for city-scale intersections (e.g., V=50,000 would exceed 60 GB).</li>
+    <li><strong>Schematic Signal Indicators:</strong> Traffic lights rendered at Kharghar junctions represent independent visual phase simulations and do not model signal-timing delay penalties or civic ATC integration.</li>
+  </ul>
+  <h3>Conclusion</h3>
+  <p>
+    Across all 18 correctness tests (including empty inputs, disconnected components, one-way links, road closures/reopenings, duplicate parallel edges, negative weights, and negative cycles) and 38 reproducible C++ benchmark configurations spanning 10 to 2,000 vertices, <strong>Adjacency List Dijkstra</strong> consistently delivered the strongest combination of sub-100 &mu;s sparse-network latency, low <span style="font-family:monospace">O(V + E)</span> memory usage, and exact shortest-path accuracy. Paired with SQLite persistence and an interactive Navi Mumbai / Kharghar map, the system fulfills every experimental and analytical objective of Case Study No. 51.
+  </p>
+</body>
+</html>
